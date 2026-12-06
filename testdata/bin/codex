@@ -1,1 +1,3 @@
-stubagent
+#!/bin/sh
+# Stand-in for the real codex CLI in tests; see stubagent.
+STUB_NAME=codex exec "$(dirname "$0")/stubagent" "$@"

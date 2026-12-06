@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      # The tests run the built binary against stand-in agents in
+      # testdata/bin. They never call a model and need no credentials.
+      - name: Test
+        run: go test ./...
+
+  build:
+    name: Build binaries
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build every platform
+        run: scripts/build-release.sh "0.0.0-${GITHUB_SHA::7}" dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aflow-binaries
+          path: dist/
+          retention-days: 14

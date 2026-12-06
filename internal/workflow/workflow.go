@@ -26,7 +26,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"aflow/internal/agents"
+	"github.com/mohan-zeyu/aflow/internal/agents"
 )
 
 // NoteVar is the template name that holds the note given with -m for this run.

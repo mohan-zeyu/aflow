@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"aflow/internal/agents"
-	"aflow/internal/ask"
-	"aflow/internal/proc"
-	"aflow/internal/session"
-	"aflow/internal/ui"
-	"aflow/internal/workflow"
+	"github.com/mohan-zeyu/aflow/internal/agents"
+	"github.com/mohan-zeyu/aflow/internal/ask"
+	"github.com/mohan-zeyu/aflow/internal/proc"
+	"github.com/mohan-zeyu/aflow/internal/session"
+	"github.com/mohan-zeyu/aflow/internal/ui"
+	"github.com/mohan-zeyu/aflow/internal/workflow"
 )
 
 // Exit codes of a run.

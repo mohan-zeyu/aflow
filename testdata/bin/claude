@@ -1,1 +1,3 @@
-stubagent
+#!/bin/sh
+# Stand-in for the real claude CLI in tests; see stubagent.
+STUB_NAME=claude exec "$(dirname "$0")/stubagent" "$@"

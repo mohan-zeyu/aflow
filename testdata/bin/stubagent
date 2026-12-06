@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stand-in for an agent CLI, used only by the tests. It never calls a model.
-# `claude`, `codex` and `agy` in this folder are links to it.
+# `claude`, `codex` and `agy` in this folder start it under their own name.
 #
 # What it does is driven by prompt lines that start with "STUB:":
 #   STUB:SAY <text>                     add a line to the final reply
@@ -17,7 +17,7 @@
 # For the README demo the directives come from files instead of the prompt:
 # with STUB_SCRIPT_DIR set, the n-th call of an agent reads
 # $STUB_SCRIPT_DIR/<agent>.<n> (the count is kept in $STUB_STATE_DIR).
-name=$(basename "$0")
+name=${STUB_NAME:-$(basename "$0")}
 outfile="" sock="" aflow="" prev="" all=""
 for a in "$@"; do
   case "$prev" in

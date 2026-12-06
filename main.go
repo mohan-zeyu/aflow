@@ -10,18 +10,31 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
-	"aflow/internal/agents"
-	"aflow/internal/ask"
-	"aflow/internal/runner"
-	"aflow/internal/session"
-	"aflow/internal/ui"
-	"aflow/internal/workflow"
+	"github.com/mohan-zeyu/aflow/internal/agents"
+	"github.com/mohan-zeyu/aflow/internal/ask"
+	"github.com/mohan-zeyu/aflow/internal/runner"
+	"github.com/mohan-zeyu/aflow/internal/session"
+	"github.com/mohan-zeyu/aflow/internal/ui"
+	"github.com/mohan-zeyu/aflow/internal/workflow"
 )
 
-const version = "0.2.0"
+// version is set by the release build (-ldflags "-X main.version=..."). A
+// binary from `go install` reports its module version instead.
+var version = "dev"
+
+func versionString() string {
+	if version != "dev" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return version
+}
 
 const usage = `aflow runs a YAML workflow of coding agents and shell commands.
 
@@ -161,7 +174,7 @@ func run(args []string) int {
 		fmt.Print(usage)
 		return 0
 	case "version":
-		fmt.Println("aflow", version)
+		fmt.Println("aflow", versionString())
 		return 0
 	case "list":
 		return cmdList(cwd, home)

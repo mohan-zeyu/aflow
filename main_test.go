@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"aflow/internal/session"
+	"github.com/mohan-zeyu/aflow/internal/session"
 )
 
 var aflowBin, stubDir string

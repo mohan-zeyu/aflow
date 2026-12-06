@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/term"
 
-	"aflow/internal/agents"
-	"aflow/internal/workflow"
+	"github.com/mohan-zeyu/aflow/internal/agents"
+	"github.com/mohan-zeyu/aflow/internal/workflow"
 )
 
 //go:embed template.yaml

@@ -1,4 +1,4 @@
-module aflow
+module github.com/mohan-zeyu/aflow
 
 go 1.26.1
 

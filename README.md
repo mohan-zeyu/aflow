@@ -1,5 +1,7 @@
 # aflow
 
+[![CI](https://github.com/mohan-zeyu/aflow/actions/workflows/ci.yml/badge.svg)](https://github.com/mohan-zeyu/aflow/actions/workflows/ci.yml)
+
 **A workflow file becomes a command. Each step is a coding agent, a shell command, or another workflow.**
 
 ```bash
@@ -75,11 +77,21 @@ This is not the only YAML workflow runner for coding agents. The nearest ones I 
 
 ## Install
 
+With Go 1.26 or newer:
+
 ```bash
-go build -o aflow . && mv aflow ~/.local/bin/
+go install github.com/mohan-zeyu/aflow@latest
 ```
 
-Requires Go 1.26+ to build, and `git`. The agent CLIs you use (`claude`, `codex`, `agy`, …) must already be installed and signed in.
+Or download a binary for macOS or Linux (Intel or ARM) from the [releases page](https://github.com/mohan-zeyu/aflow/releases), unpack it, and put `aflow` somewhere on your `PATH`. Each release lists SHA-256 checksums in `checksums.txt`.
+
+Or build from a clone:
+
+```bash
+git clone https://github.com/mohan-zeyu/aflow && cd aflow && go build -o aflow . && mv aflow ~/.local/bin/
+```
+
+aflow needs `git` at run time. The agent CLIs you use (`claude`, `codex`, `agy`, …) must already be installed and signed in. Windows is not supported yet.
 
 ## Write a workflow
 
@@ -313,3 +325,9 @@ To re-record the demo after changing the output:
 ```bash
 uv run --no-project --with pillow --with fonttools python docs/demo/record.py
 ```
+
+Every push runs the tests on Linux and macOS and builds the binaries for all four platforms ([ci.yml](.github/workflows/ci.yml)). Pushing a tag such as `v0.2.0` publishes a release with those binaries attached ([release.yml](.github/workflows/release.yml)); `scripts/build-release.sh <version>` produces the same archives locally.
+
+## License
+
+[MIT](LICENSE)
