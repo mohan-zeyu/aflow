@@ -1,0 +1,94 @@
+#!/bin/sh
+# Stand-in for an agent CLI, used only by the tests. It never calls a model.
+# `claude`, `codex` and `agy` in this folder are links to it.
+#
+# What it does is driven by prompt lines that start with "STUB:":
+#   STUB:SAY <text>                     add a line to the final reply
+#   STUB:WRITE <file> <text>            write a file in the working directory
+#   STUB:WRITE_IF_FEEDBACK <file> <text>  same, only when the prompt carries loop-back feedback
+#   STUB:VERDICT_IF <file> <text>       end with VERDICT: PASS if the file contains the text, else FAIL
+#   STUB:VERDICT_SECOND_CALL <marker>   give no verdict on the first call, a PASS on later ones
+#   STUB:ASK <question>                 call the ask_user tool over MCP and report the answer
+#   STUB:EMPTY                          print no reply at all
+#   STUB:EXIT <code>                    exit with this code
+#   STUB:PROGRESS <text>                print a progress line (shown on the live status line)
+#   STUB:SLEEP <seconds>                wait, to imitate work
+#
+# For the README demo the directives come from files instead of the prompt:
+# with STUB_SCRIPT_DIR set, the n-th call of an agent reads
+# $STUB_SCRIPT_DIR/<agent>.<n> (the count is kept in $STUB_STATE_DIR).
+name=$(basename "$0")
+outfile="" sock="" aflow="" prev="" all=""
+for a in "$@"; do
+  case "$prev" in
+    -o) outfile="$a" ;;
+    --ask-socket) sock="$a" ;;
+    --aflow) aflow="$a" ;;
+  esac
+  prev="$a"
+  all="$all
+$a"
+done
+all="$all
+$(cat)"
+sock="${sock:-$AFLOW_ASK_SOCKET}"
+aflow="${aflow:-aflow}"
+if [ -n "$STUB_SCRIPT_DIR" ]; then
+  count=$(( $(cat "$STUB_STATE_DIR/$name.count" 2>/dev/null || echo 0) + 1 ))
+  echo "$count" > "$STUB_STATE_DIR/$name.count"
+  all="$all
+$(cat "$STUB_SCRIPT_DIR/$name.$count" 2>/dev/null)"
+fi
+
+[ -n "$STUB_LOG" ] && printf 'CALL %s %s\n' "$name" "$*" >> "$STUB_LOG"
+
+fb=0
+case "$all" in *"previous attempt did not pass"*) fb=1 ;; esac
+
+final="" code=0 empty=0
+say() { final="$final$1
+"; }
+
+while IFS= read -r line; do
+  case "$line" in
+    "STUB:SAY "*) say "${line#STUB:SAY }" ;;
+    "STUB:WRITE "*)
+      rest="${line#STUB:WRITE }"; printf '%s\n' "${rest#* }" > "${rest%% *}" ;;
+    "STUB:WRITE_IF_FEEDBACK "*)
+      rest="${line#STUB:WRITE_IF_FEEDBACK }"
+      [ "$fb" = 1 ] && printf '%s\n' "${rest#* }" > "${rest%% *}" ;;
+    "STUB:VERDICT_IF "*)
+      rest="${line#STUB:VERDICT_IF }"; f="${rest%% *}"; want="${rest#* }"
+      if grep -q -- "$want" "$f" 2>/dev/null; then
+        say "Looks right."; say "VERDICT: PASS"
+      else
+        say "The file $f does not contain $want."; say "VERDICT: FAIL"
+      fi ;;
+    "STUB:VERDICT_SECOND_CALL "*)
+      marker="${line#STUB:VERDICT_SECOND_CALL }"
+      if [ -f "$marker" ]; then say "**VERDICT: PASS**"; else : > "$marker"; say "Looks fine to me."; fi ;;
+    "STUB:ASK "*)
+      q="${line#STUB:ASK }"
+      ans=$(printf '%s\n' \
+        '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stub","version":"0"}}}' \
+        '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+        '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+        "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"ask_user\",\"arguments\":{\"question\":\"$q\"}}}" \
+        | "$aflow" ask-server "$sock" \
+        | sed -n 's/.*"id":3.*"text":"\([^"]*\)".*/\1/p')
+      [ -z "$STUB_SCRIPT_DIR" ] && say "ANSWER: $ans" ;;
+    "STUB:PROGRESS "*) echo "${line#STUB:PROGRESS }" >&2 ;;
+    "STUB:SLEEP "*) sleep "${line#STUB:SLEEP }" ;;
+    "STUB:EMPTY") empty=1 ;;
+    "STUB:EXIT "*) code="${line#STUB:EXIT }" ;;
+  esac
+done <<EOF
+$all
+EOF
+
+[ -z "$STUB_SCRIPT_DIR" ] && echo "$name: working" >&2
+if [ "$empty" = 0 ]; then
+  [ -z "$final" ] && final="done"
+  if [ -n "$outfile" ]; then printf '%s' "$final" > "$outfile"; else printf '%s' "$final"; fi
+fi
+exit "$code"

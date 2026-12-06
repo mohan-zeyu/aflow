@@ -1,0 +1,27 @@
+# First real run:  aflow smoke
+# This calls the real claude, codex and agy once each (a few cents of usage).
+# Run it in a throwaway git repository; it only creates hello.txt in a worktree.
+description: Check that the three built-in agents work unattended and can ask you a question.
+
+steps:
+  - id: plan
+    agent: claude
+    prompt: |
+      Use the ask_user tool to ask me which greeting I would like.
+      Then reply with one sentence: the plan to create hello.txt containing that greeting.
+
+  - id: write
+    agent: codex
+    prompt: |
+      Carry out this plan.
+
+      {{ plan }}
+
+  - run: test -s hello.txt
+    on_fail: write
+
+  - agent: agy
+    verdict: true
+    on_fail: { goto: write, max: 1 }
+    prompt: |
+      Check that hello.txt exists in this folder and contains a greeting.

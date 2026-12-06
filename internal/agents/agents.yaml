@@ -1,0 +1,21 @@
+# Built-in agents. Each one is a command template, exactly like the ones you
+# can add under `agents:` in a workflow or in ~/.aflow/agents.yaml.
+#
+# Placeholders:
+#   {prompt}       the prompt, as one argument (leave it out and the prompt goes to stdin)
+#   {prompt_file}  path of a file holding the prompt
+#   {out}          a file the CLI writes its final message to (otherwise stdout is used)
+#   {ask}          path of an MCP config file that offers the ask_user tool
+#   {ask_socket}   socket the ask_user tool talks to
+#   {aflow}        path of the aflow binary
+
+claude: claude -p {prompt} --permission-mode auto --mcp-config {ask} --allowedTools mcp__aflow__ask_user
+
+codex: >-
+  codex exec --approve-for-me
+  -c mcp_servers.aflow.command={aflow}
+  -c 'mcp_servers.aflow.args=["ask-server","{ask_socket}"]'
+  -c mcp_servers.aflow.tool_timeout_sec=3600
+  -o {out} {prompt}
+
+agy: agy -p {prompt} --mode auto

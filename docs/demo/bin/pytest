@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stand-in for pytest in the README demo: fails on the first call, passes after.
+count=$(( $(cat "$STUB_STATE_DIR/pytest.count" 2>/dev/null || echo 0) + 1 ))
+echo "$count" > "$STUB_STATE_DIR/pytest.count"
+sleep 1.1
+if [ "$count" = 1 ]; then
+  echo "FAILED test_tax.py::test_rounding - assert 10.01 == 10.02"
+  echo "1 failed, 11 passed in 0.43s"
+  exit 1
+fi
+echo "12 passed in 0.41s"

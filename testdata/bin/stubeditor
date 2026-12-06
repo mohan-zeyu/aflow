@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stand-in for a text editor, used only by the tests. The file to edit is the
+# last argument; $STUB_EDIT says what to do with it:
+#   keep          leave it untouched (like quitting without saving)
+#   append        add a comment line (a change that keeps the template valid)
+#   file:<path>   replace it with the contents of <path>
+#   fail          exit with an error
+for f in "$@"; do :; done
+case "$STUB_EDIT" in
+  append) echo "# edited" >> "$f" ;;
+  file:*) cat "${STUB_EDIT#file:}" > "$f" ;;
+  fail) exit 3 ;;
+esac

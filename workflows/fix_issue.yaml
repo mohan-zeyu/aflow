@@ -1,0 +1,38 @@
+# Fix a GitHub issue:  aflow fix_issue 19
+# Copy this file to .aflow/workflows/ in a project, or to ~/.aflow/workflows/.
+description: Plan a fix with Claude, implement with Codex, test, review with Antigravity, open a draft PR.
+args: [issue]
+branch: fix/issue-{{ issue }}
+
+steps:
+  - id: plan
+    agent: claude
+    prompt: |
+      Read GitHub issue {{ issue }} with `gh issue view {{ issue }}` and study the code.
+      Write a short fix plan: root cause, files to change, and the tests that prove it.
+      Only plan for now; the next step implements it.
+
+  - id: implement
+    agent: codex
+    prompt: |
+      Implement this plan.
+
+      {{ plan }}
+
+  - run: pytest -q          # replace with this project's test command
+    on_fail: implement
+
+  - agent: agy
+    verdict: true
+    on_fail: { goto: implement, max: 1 }
+    prompt: |
+      Review the uncommitted changes in this folder against the plan below.
+      Say what, if anything, must change before this can be merged.
+
+      {{ plan }}
+
+  - agent: claude
+    confirm: true
+    prompt: |
+      Commit the changes, push the branch, and open a draft pull request
+      that closes issue {{ issue }}. Reply with the pull request URL.

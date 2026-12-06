@@ -1,0 +1,7 @@
+STUB:PROGRESS reading the failing test
+STUB:SLEEP 1.0
+STUB:PROGRESS apply_patch tax.py test_tax.py
+STUB:SLEEP 1.4
+STUB:WRITE tax.py def tax(items): return sum(round(i * 0.2 + 1e-9, 2) for i in items)
+STUB:WRITE test_tax.py def test_rounding(): assert tax([25.05, 25.05]) == 10.02
+STUB:SAY Fixed the half-cent case and added test_rounding.

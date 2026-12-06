@@ -1,0 +1,18 @@
+description: Fix an issue in the billing service.
+args: [issue]
+
+steps:
+  - id: plan
+    agent: claude
+    prompt: |
+      Plan a fix for issue {{ issue }}. Ask me if a product decision is needed.
+      {{ note }}
+
+  - id: implement
+    agent: codex
+    prompt: |
+      Implement this plan.
+      {{ plan }}
+
+  - run: pytest -q
+    on_fail: implement

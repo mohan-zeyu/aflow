@@ -1,0 +1,55 @@
+# __NAME__  -  run it with:  aflow __NAME__ "<task>"
+#
+# Edit this file, save, and quit. Lines starting with # are comments.
+# Quit without changing anything to cancel.
+
+description: Describe what this workflow does.
+
+# Positional arguments. Use {{ task }} in prompts and $task in run: commands.
+args: [task]
+
+# {{ note }} is the text given with -m for one run (aflow __NAME__ "..." -m "...").
+# Place it in a prompt, or leave it out and a note is added to every agent's prompt.
+
+# Optional settings:
+# branch: work/{{ task }}     # name of the git branch the steps work on
+# workspace: .                # work in the project itself instead of a fresh worktree
+
+steps:
+  - id: plan                  # an id names the step; later prompts insert its reply as {{ plan }}
+    agent: claude             # built in: claude, codex, agy
+    prompt: |
+      Plan how to do this, without editing anything yet: {{ task }}
+
+  - id: implement
+    agent: codex
+    prompt: |
+      Implement this plan.
+
+      {{ plan }}
+
+  # A shell step fails when the command exits with a non-zero code.
+  # on_fail goes back to an earlier step (twice by default) and tells it what failed.
+  # - run: npm test
+  #   on_fail: implement
+
+  # An agent step that must end with VERDICT: PASS or VERDICT: FAIL.
+  # - agent: agy
+  #   verdict: true
+  #   on_fail: { goto: implement, max: 1 }
+  #   prompt: |
+  #     Review the changes against this plan.
+  #     {{ plan }}
+
+  # Run another workflow as a step. A folder's own workflows live in
+  # <folder>/.aflow/workflows/ and run inside that folder.
+  # - workflow: services/billing/check
+  # - workflow: "{{ component }}/fix {{ task }}"     # the name can come from an earlier step
+
+  # Ask y/n in the terminal before a step runs.
+  # - confirm: true
+  #   run: git push -u origin HEAD
+
+# Your own agents: any command, with {prompt} where the prompt goes.
+# agents:
+#   aider: aider --yes-always --message {prompt}

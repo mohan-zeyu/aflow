@@ -1,0 +1,21 @@
+description: Send an issue to the component it belongs to, review the result, open a pull request.
+args: [issue]
+branch: fix/issue-{{ issue }}
+
+steps:
+  - id: component
+    agent: claude
+    prompt: |
+      Read GitHub issue {{ issue }}. Reply with only the path of the component it belongs to.
+
+  - workflow: "{{ component }}/fix {{ issue }}"
+
+  - id: review
+    agent: agy
+    verdict: true
+    prompt: Review the uncommitted changes for issue {{ issue }}.
+
+  - id: pr
+    agent: claude
+    confirm: true
+    prompt: Commit, push, and open a draft pull request for issue {{ issue }}.
